@@ -1,0 +1,73 @@
+---
+description: REST API design conventions — versioning, auth, validation, error handling
+globs: apps/api-gateway/**,apps/**/controllers/**
+alwaysApply: false
+---
+
+# API Design Conventions
+
+## Endpoint Structure
+- Prefix: `/api/v1/` — all endpoints
+- Nouns for resources, verbs for actions: `POST /api/v1/promotions/:id/cancel`
+- Plural nouns: `/promotions`, `/environments`, `/clusters`
+- Nested by ownership: `/orgs/:orgId/policies`, `/environments/:envId/drift`
+
+## Request/Response
+```typescript
+// ✅ All request DTOs validated with class-validator
+// ✅ All responses typed as response DTOs (never return raw entity)
+// ✅ Pagination: ?page=1&limit=20, response: { data: T[], total: number, page: number, limit: number }
+
+// ✅ Standard error response
+{
+  "error": "Validation failed",
+  "code": 400,
+  "details": { "field": "sourceEnvId", "message": "must be a UUID" }
+}
+```
+
+## Auth Enforcement
+```typescript
+// ✅ All routes have explicit guard — no unprotected endpoints
+@UseGuards(JwtAuthGuard, OrgMemberGuard)  // UI routes
+@UseGuards(AgentTokenGuard)               // Agent routes
+
+// ✅ org_id always extracted from JWT, never trusted from request body
+@Get('promotions')
+async list(@CurrentOrg() orgId: OrgId) {  // orgId from JWT via decorator
+  return this.service.findByOrg(orgId);
+}
+```
+
+## Rate Limiting
+```typescript
+// ✅ Apply rate limiting per org via @nestjs/throttler
+@Throttle({ default: { limit: 500, ttl: 60000 } })  // 500 RPM per org
+// Stricter on mutation endpoints:
+@Throttle({ default: { limit: 30, ttl: 60000 } })
+@Post('promotions')
+```
+
+## Idempotency
+- `POST` creation endpoints accept `Idempotency-Key` header
+- Store idempotency keys in Redis (TTL: 24h)
+- Return cached response for duplicate requests
+
+## Versioning Strategy
+- `/api/v1/` is stable; breaking changes go to `/api/v2/`
+- Deprecation: add `Deprecation` + `Sunset` headers, 6-month notice minimum
+- Non-breaking additions (new fields) do not require version bump
+
+## OpenAPI Documentation
+```typescript
+// ✅ Every endpoint must have Swagger decorators
+@ApiOperation({ summary: 'Preview promotion diff and cost impact' })
+@ApiResponse({ status: 200, type: PreviewPromotionResponseDto })
+@ApiResponse({ status: 400, type: ErrorResponseDto })
+@ApiResponse({ status: 401, description: 'Unauthorized' })
+```
+
+## Agent API Rules
+- Agent endpoints under `/api/v1/agents/` — separate auth guard (`AgentTokenGuard`)
+- Agent tokens validated against `agent_tokens` table (hash check + expiry)
+- All agent submissions validated for cluster ownership (agent can only submit for its own cluster)

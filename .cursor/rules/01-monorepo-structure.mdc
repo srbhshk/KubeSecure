@@ -1,0 +1,60 @@
+---
+description: Nx monorepo structure, project boundaries, and dependency rules
+alwaysApply: true
+---
+
+# Monorepo Structure & Boundaries
+
+## Directory Layout
+```
+apps/
+  web/                  # React frontend
+  api-gateway/          # NestJS — auth, rate-limit, routing
+  promotion-engine/     # NestJS microservice
+  policy-engine/        # NestJS microservice
+  llm-engine/           # NestJS microservice
+  audit-service/        # NestJS microservice
+  gitops-orchestrator/  # NestJS microservice
+  cost-engine/          # Python FastAPI
+packages/
+  shared-types/         # TypeScript interfaces shared across all apps
+  shared-utils/         # Pure utility functions (no side effects)
+  shared-ui/            # Reusable React components
+  db-client/            # TypeORM config, migrations, repository base classes
+  api-contracts/        # OpenAPI specs + generated request/response types
+agent/                  # Go module — Kubernetes agent
+helm/kubesecure-agent/  # Helm chart
+infrastructure/         # Terraform + K8s manifests
+```
+
+## Dependency Rules (enforced via Nx project boundaries)
+- `apps/*` can import from `packages/*` — never the reverse
+- `packages/shared-types` — zero dependencies on other packages
+- `packages/db-client` — only depends on `shared-types`
+- `packages/shared-ui` — only depends on `shared-types`
+- Microservices (`apps/*`) — NEVER import from other microservices directly; communicate via NATS
+- Frontend (`apps/web`) — NEVER imports backend app code; only `packages/shared-types` and `packages/shared-ui`
+
+## Naming Conventions
+- App packages: `@kubesecure/<app-name>` (e.g., `@kubesecure/api-gateway`)
+- Shared packages: `@kubesecure/<pkg-name>` (e.g., `@kubesecure/shared-types`)
+- File names: `kebab-case` for files and directories
+- TypeScript: `PascalCase` classes, `camelCase` functions/variables, `SCREAMING_SNAKE` constants
+
+## Nx Commands
+```bash
+pnpm nx run <app>:serve       # Start in dev
+pnpm nx run <app>:build       # Build
+pnpm nx run <app>:test        # Run tests
+pnpm nx run <app>:lint        # Lint
+pnpm nx affected:test         # Test only changed
+pnpm nx graph                 # Visualize dependency graph
+```
+
+## Each NestJS app must have:
+- `src/main.ts` — bootstrap
+- `src/app.module.ts` — root module (imports only, no business logic)
+- `src/modules/` — feature modules
+- `src/common/` — guards, interceptors, filters, pipes
+- `src/config/` — config module (env validation)
+- `test/` — e2e tests

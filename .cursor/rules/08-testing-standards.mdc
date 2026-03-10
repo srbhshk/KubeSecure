@@ -1,0 +1,93 @@
+---
+description: Testing standards — unit, integration, e2e, coverage requirements
+globs: **/*.spec.ts,**/*.test.ts,**/*.spec.tsx,**/*.test.tsx,**/*_test.go
+alwaysApply: false
+---
+
+# Testing Standards
+
+## Coverage Requirements
+- Backend services: **90%+ line coverage** (unit + integration)
+- Frontend components: **80%+ line coverage**
+- Critical paths (promotion preview, policy eval, auth): **100%**
+
+## Test File Locations
+- Unit tests: co-located `<file>.spec.ts` alongside source
+- E2E tests: `test/` directory at app root
+- Shared test helpers: `packages/shared-utils/src/testing/`
+
+## NestJS — Unit Tests
+```typescript
+// ✅ Test services in isolation with mocked dependencies
+describe('PromotionService', () => {
+  let service: PromotionService;
+  let mockRepo: jest.Mocked<PromotionRepository>;
+
+  beforeEach(async () => {
+    const module = await Test.createTestingModule({
+      providers: [
+        PromotionService,
+        { provide: PromotionRepository, useValue: createMock<PromotionRepository>() },
+        { provide: PolicyEngineClient, useValue: createMock<PolicyEngineClient>() },
+      ],
+    }).compile();
+    service = module.get(PromotionService);
+    mockRepo = module.get(PromotionRepository);
+  });
+
+  it('should throw when source and target envs are the same', async () => {
+    await expect(service.preview({ sourceEnvId: 'x', targetEnvId: 'x' }))
+      .rejects.toThrow(InvalidPromotionError);
+  });
+});
+```
+
+## NestJS — E2E Tests
+```typescript
+// ✅ E2E tests use supertest against real NestJS app with test DB
+// ✅ Use test database (separate schema or Docker container)
+// ✅ Seed fixtures before each test, clean after
+```
+
+## React — Component Tests
+```typescript
+// ✅ Use React Testing Library — test behavior, not implementation
+it('shows blocked reason when promotion is blocked', () => {
+  render(<PromotionCard promotion={blockedPromotion} onApprove={jest.fn()} />);
+  expect(screen.getByText(/cost threshold exceeded/i)).toBeInTheDocument();
+});
+
+// ❌ Never test internal state or implementation details
+// ✅ Mock RTK Query endpoints with msw (Mock Service Worker)
+```
+
+## Go — Unit Tests
+```go
+// ✅ Table-driven tests
+func TestDriftDetector_DetectDrift(t *testing.T) {
+    tests := []struct{
+        name     string
+        desired  State
+        observed State
+        wantDiff []Change
+    }{
+        { name: "no drift", desired: sameState, observed: sameState, wantDiff: nil },
+        { name: "replica count changed", desired: twoReplicas, observed: threeReplicas, wantDiff: replicaChange },
+    }
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+            got := detector.DetectDrift(tt.desired, tt.observed)
+            assert.Equal(t, tt.wantDiff, got)
+        })
+    }
+}
+```
+
+## Test Naming Convention
+- `it('should <behavior> when <condition>')`
+- `describe('<ComponentName/ServiceName>')` → `describe('<method>')` → `it(...)`
+
+## What NOT to Test
+- Framework internals (NestJS DI wiring, TypeORM internals)
+- Third-party library behavior
+- Trivial getters/setters with no logic

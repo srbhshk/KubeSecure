@@ -1,0 +1,88 @@
+---
+description: Security patterns — auth, secrets, multi-tenancy, audit, zero trust
+alwaysApply: true
+---
+
+# Security Patterns
+
+## Authentication & Authorization
+```typescript
+// ✅ JWT validation on every protected route — no exceptions
+// ✅ Extract org_id from JWT, never from request body
+// ✅ Verify user belongs to org before any data operation
+
+// ✅ RBAC check pattern in services
+if (!this.rbac.can(user.role, 'promotion:create')) {
+  throw new ForbiddenException('Insufficient permissions');
+}
+```
+
+## Secrets Management
+- **NEVER** store raw secrets, OAuth tokens, or API keys in database as plaintext
+- OAuth tokens: encrypt with AES-256-GCM before storing (`oauth_token_encrypted BYTEA`)
+- Use AWS KMS / GCP Cloud KMS for encryption keys — never hardcode keys
+- Environment variables for runtime config — never commit `.env` files
+- Agent JWT secrets: generated per cluster, stored as hash (`token_hash`) only
+
+```typescript
+// ✅ Always encrypt sensitive data at rest
+const encrypted = await this.kmsService.encrypt(oauthToken);
+await this.gitRepoRepo.save({ ...dto, oauthTokenEncrypted: encrypted });
+```
+
+## Input Validation (defense-in-depth)
+```typescript
+// ✅ Validate at API layer (class-validator DTOs)
+// ✅ Sanitize before LLM context — strip secrets, tokens, credentials
+// ✅ Parameterized queries always (TypeORM handles this — never raw string interpolation)
+
+// ❌ Never pass unsanitized user input to LLM
+const safeContext = this.llmSanitizer.sanitize(diffContext);
+```
+
+## Multi-Tenant Isolation
+```typescript
+// ✅ Every query MUST include org_id filter
+// ✅ Verify org ownership in middleware for parameterized routes
+// ❌ Cross-org data access — hard block at repository layer
+
+@Injectable()
+export class OrgOwnershipGuard implements CanActivate {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const { orgId } = context.switchToHttp().getRequest().params;
+    const user = context.switchToHttp().getRequest().user;
+    return user.orgId === orgId;  // strict equality
+  }
+}
+```
+
+## Audit Logging (immutable — mandatory for all mutations)
+```typescript
+// ✅ Every state-changing operation emits an audit event
+await this.auditService.emit({
+  orgId, userId: user.id,
+  eventType: 'promotion.created',
+  entityType: 'promotion',
+  entityId: promotion.id,
+  payloadJson: { dto, result: promotion },
+});
+// ✅ Audit events are INSERT-only — never modified
+// ✅ Audit service runs in separate process — failures must NOT block main flow
+```
+
+## Git Mutation Constraint
+```typescript
+// ✅ All cluster mutations MUST go through Git PR — enforced at middleware level
+// ❌ Never call Kubernetes API with write access from control plane
+
+@Injectable()
+export class GitOnlyMutationGuard implements CanActivate {
+  // Validates that any state change is routed through GitPRManager
+}
+```
+
+## LLM Safety
+- Context sent to LLM: diffs, cost summaries, policy names only
+- Strip: usernames, email addresses, secret values, credential strings
+- LLM output: display only — never execute or use as input to mutations
+- Rate limit LLM calls: max 10/min/org to control cost and abuse

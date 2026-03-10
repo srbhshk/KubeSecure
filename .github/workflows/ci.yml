@@ -1,0 +1,187 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  GO_VERSION: '1.25'
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  # ─── TypeScript: Lint + Typecheck ────────────────────────────────────────────
+  ts-lint:
+    name: TypeScript — Lint & Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore Nx cache
+        uses: actions/cache@v4
+        with:
+          path: .nx/cache
+          key: nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      - name: Lint (affected)
+        run: pnpm nx affected --target=lint --base=origin/main --head=HEAD
+
+      - name: Typecheck (affected)
+        run: pnpm nx affected --target=typecheck --base=origin/main --head=HEAD
+
+  # ─── TypeScript: Tests ───────────────────────────────────────────────────────
+  ts-test:
+    name: TypeScript — Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: kubesecure
+          POSTGRES_PASSWORD: kubesecure_test
+          POSTGRES_DB: kubesecure_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run tests (affected)
+        run: pnpm nx affected --target=test --base=origin/main --head=HEAD --coverage
+        env:
+          DATABASE_URL: postgresql://kubesecure:kubesecure_test@localhost:5432/kubesecure_test
+          JWT_SECRET: test_secret_min_32_chars_long_xxxx
+          NATS_URL: nats://localhost:4222
+          REDIS_URL: redis://localhost:6379
+
+  # ─── TypeScript: Build ───────────────────────────────────────────────────────
+  ts-build:
+    name: TypeScript — Build
+    runs-on: ubuntu-latest
+    needs: [ts-lint, ts-test]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (affected)
+        run: pnpm nx affected --target=build --base=origin/main --head=HEAD
+
+  # ─── Go: Agent ──────────────────────────────────────────────────────────────
+  go-agent:
+    name: Go — Agent
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: agent/go.sum
+
+      - name: Verify modules
+        run: go mod verify
+
+      - name: Lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+          working-directory: agent
+
+      - name: Test
+        run: go test ./... -race -coverprofile=coverage.out -covermode=atomic
+
+      - name: Build
+        run: go build -o /dev/null ./cmd/agent
+
+  # ─── Python: Cost Engine ────────────────────────────────────────────────────
+  python-cost-engine:
+    name: Python — Cost Engine
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/cost-engine
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install uv
+        run: pip install uv
+
+      - name: Install dependencies
+        run: uv sync --dev
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Type check (mypy)
+        run: uv run mypy src
+
+      - name: Test
+        run: uv run pytest --cov=src --cov-fail-under=90
+
+  # ─── Security Scans ─────────────────────────────────────────────────────────
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Trivy (filesystem)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: '1'

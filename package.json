@@ -1,0 +1,45 @@
+{
+  "name": "kubesecure",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "docker compose up -d postgres redis nats && pnpm nx run-many --target=start:dev --all --parallel",
+    "dev:gateway": "pnpm nx run api-gateway:start:dev",
+    "build": "pnpm nx run-many --target=build --all",
+    "test": "pnpm nx run-many --target=test --all",
+    "test:affected": "pnpm nx affected --target=test",
+    "lint": "pnpm nx run-many --target=lint --all",
+    "lint:affected": "pnpm nx affected --target=lint",
+    "typecheck": "pnpm nx run-many --target=typecheck --all",
+    "graph": "pnpm nx graph",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yaml,yml}\" --ignore-path .prettierignore"
+  },
+  "devDependencies": {
+    "@nestjs/schematics": "^11.0.0",
+    "@nx/eslint": "22.5.4",
+    "@nx/jest": "22.5.4",
+    "@nx/js": "22.5.4",
+    "@nx/nest": "22.5.4",
+    "@nx/node": "22.5.4",
+    "@nx/react": "22.5.4",
+    "@swc-node/register": "~1.11.1",
+    "@swc/core": "~1.15.5",
+    "@swc/helpers": "~0.5.18",
+    "@swc/jest": "^0.2.36",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "@eslint/eslintrc": "^3.0.0",
+    "@eslint/js": "^9.0.0",
+    "eslint": "~8.57.0",
+    "jest": "^29.7.0",
+    "nx": "22.5.4",
+    "prettier": "~3.6.2",
+    "tslib": "^2.3.0",
+    "typescript": "~5.9.2"
+  },
+  "packageManager": "pnpm@9.0.0+sha512.b4106707c7225b1748b61595953ccbebff97b54ad05d002aa3635f633b9c53cd666f7ce9b8bc44704f1fa048b9a49b55371ab2d9e9d667d1efe2ef1514bcd513",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

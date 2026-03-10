@@ -1,0 +1,86 @@
+---
+description: PostgreSQL + TypeORM patterns — schema, migrations, multi-tenancy, audit
+globs: packages/db-client/**,apps/**/entities/**,apps/**/migrations/**
+alwaysApply: false
+---
+
+# Database Patterns
+
+## Entity Rules
+```typescript
+// ✅ All entities extend BaseEntity with org_id for multi-tenancy
+@Entity()
+export class Promotion extends TenantBaseEntity {  // provides id, org_id, created_at, updated_at
+  @Column({ type: 'enum', enum: PromotionState })
+  state: PromotionState;
+
+  @ManyToOne(() => Environment)
+  @JoinColumn({ name: 'source_env_id' })
+  sourceEnvironment: Environment;
+
+  @Index()
+  @Column({ name: 'source_env_id' })
+  sourceEnvId: string;
+}
+
+// ✅ Always define explicit column names (snake_case) to decouple from TS property names
+// ✅ Always add @Index() on FK columns and frequently queried fields
+```
+
+## Migration Rules
+- **All schema changes via migrations** — never `synchronize: true` in production
+- Migrations live in `packages/db-client/migrations/`
+- Naming: `YYYYMMDDHHMMSS-<describe-change>.ts`
+- Each migration must have a `down()` rollback method
+- Run migrations in CI before integration tests
+
+```typescript
+// ✅ Migration example
+export class AddPromotionCostImpact1709000000000 implements MigrationInterface {
+  async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`ALTER TABLE promotions ADD COLUMN pr_url VARCHAR(512)`);
+  }
+  async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`ALTER TABLE promotions DROP COLUMN pr_url`);
+  }
+}
+```
+
+## Repository Pattern
+```typescript
+// ✅ Always scope by org_id; never expose raw TypeORM Repository outside the repository class
+@Injectable()
+export class PromotionRepository {
+  constructor(@InjectRepository(Promotion) private readonly repo: Repository<Promotion>) {}
+
+  async findByOrg(orgId: string, filters?: PromotionFilters): Promise<Promotion[]> {
+    return this.repo.find({ where: { orgId, ...filters } });
+  }
+
+  // ❌ Never do this in services:
+  // this.promotionRepo.find({ where: {} }) — missing org_id scope
+}
+```
+
+## Immutable Audit Logs (events table)
+```typescript
+// ✅ Audit events are INSERT-only — never UPDATE or DELETE
+// ✅ Use PostgreSQL row-level security or application-level enforcement
+// ✅ JSONB payload_json stores full snapshot of the action
+async logEvent(event: CreateEventDto): Promise<void> {
+  await this.eventRepo.insert(event);  // insert only, no save()
+}
+```
+
+## JSONB Columns
+```typescript
+// ✅ GIN index on JSONB columns used for queries
+@Index({ spatial: false })  // configure as GIN in migration
+@Column({ type: 'jsonb' })
+diffJson: DiffPayload;
+```
+
+## Connection Config
+- Pool size: min 2, max 20 per service instance
+- `statement_timeout`: 30s for API queries, 5min for background jobs
+- Read replicas for cost/drift queries (write to primary, read from replica)

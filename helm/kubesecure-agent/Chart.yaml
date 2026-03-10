@@ -1,0 +1,20 @@
+apiVersion: v2
+name: kubesecure-agent
+description: |
+  KubeSecure read-only Kubernetes agent.
+  Observes cluster state and reports to the KubeSecure Control Plane.
+  Requires only GET/LIST/WATCH permissions — no write access.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - kubernetes
+  - security
+  - gitops
+  - kubesecure
+home: https://kubesecure.io
+sources:
+  - https://github.com/kubesecure/kubesecure
+maintainers:
+  - name: KubeSecure Team
+    email: platform@kubesecure.io

@@ -1,0 +1,78 @@
+---
+description: TypeScript coding standards — strict mode, error handling, patterns
+globs: **/*.ts,**/*.tsx
+alwaysApply: false
+---
+
+# TypeScript Standards
+
+## Strict Config (required in all tsconfig.json)
+```json
+{ "strict": true, "noImplicitAny": true, "strictNullChecks": true, "noUncheckedIndexedAccess": true }
+```
+
+## Types
+```typescript
+// ❌ Never use `any`
+function process(data: any) {}
+
+// ✅ Use generics or unknown
+function process<T extends Record<string, unknown>>(data: T) {}
+function parseJson(raw: string): unknown { return JSON.parse(raw); }
+
+// ✅ Prefer type over interface for unions/intersections; interface for extensible objects
+type PromotionState = 'preview' | 'pr_created' | 'pr_merged' | 'deployed' | 'blocked' | 'failed' | 'canceled';
+interface CreatePromotionDto { orgId: string; sourceEnvId: string; targetEnvId: string; }
+
+// ✅ Use branded types for IDs
+type OrgId = string & { readonly __brand: 'OrgId' };
+type PromotionId = string & { readonly __brand: 'PromotionId' };
+```
+
+## Error Handling
+```typescript
+// ❌ Silent catch
+try { await doWork(); } catch (e) {}
+
+// ✅ Typed, logged, re-thrown with context
+try {
+  await doWork();
+} catch (error) {
+  logger.error('Failed to process promotion', { error, promotionId });
+  throw new PromotionProcessingError('Unable to process promotion', { cause: error });
+}
+```
+
+## Async/Await
+```typescript
+// ❌ Unhandled promise
+fetchData().then(process);
+
+// ✅ Always await or handle explicitly
+const data = await fetchData();
+await process(data);
+```
+
+## Immutability
+```typescript
+// ✅ Prefer readonly + const
+const config = Object.freeze({ timeout: 5000 } as const);
+function merge<T>(base: Readonly<T>, overrides: Partial<T>): T {
+  return { ...base, ...overrides };
+}
+```
+
+## Null Safety
+```typescript
+// ❌ Non-null assertion without justification
+const id = user!.id;
+
+// ✅ Explicit guard
+if (!user) throw new NotFoundException('User not found');
+const id = user.id;
+```
+
+## Module Exports
+- One primary export per file
+- Use barrel `index.ts` files only at package boundaries (not inside modules)
+- Export types alongside implementations: `export type { CreatePromotionDto }`

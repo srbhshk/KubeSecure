@@ -1,0 +1,95 @@
+---
+description: React frontend patterns — components, hooks, state management, accessibility
+globs: apps/web/**/*.tsx,apps/web/**/*.ts,packages/shared-ui/**
+alwaysApply: false
+---
+
+# React Frontend Patterns
+
+## Component Structure
+```
+src/
+  features/           # Feature-based organization (NOT components/ folder)
+    promotions/
+      PromotionList/
+        PromotionList.tsx
+        PromotionList.test.tsx
+        usePromotionList.ts     # Co-located custom hook
+        promotionList.types.ts
+      PromotionPreview/
+  shared/
+    components/         # Truly reusable components (Button, Modal, etc.)
+    hooks/              # Shared hooks (useAuth, useOrg)
+    store/              # Redux store, slices
+    api/                # RTK Query API slices
+```
+
+## Component Rules
+```typescript
+// ✅ Functional components with explicit prop types
+interface PromotionCardProps {
+  promotion: Promotion;
+  onApprove: (id: PromotionId) => void;
+}
+
+export function PromotionCard({ promotion, onApprove }: PromotionCardProps) {
+  // Component logic
+}
+
+// ❌ Default exports only for pages; named exports for all other components
+// ✅ Named exports for all components
+export { PromotionCard };
+```
+
+## State Management (Redux Toolkit)
+```typescript
+// ✅ Use RTK Query for server state (API calls)
+const { data, isLoading, error } = useGetPromotionsQuery({ orgId });
+
+// ✅ Use Redux slices for global UI state only
+// ❌ Don't use Redux for local/transient UI state — use useState/useReducer
+
+// ✅ Use createSelector for memoized selectors
+const selectPendingPromotions = createSelector(
+  selectAllPromotions,
+  (promotions) => promotions.filter(p => p.state === 'preview'),
+);
+```
+
+## Custom Hooks
+```typescript
+// ✅ Extract complex logic into custom hooks
+function usePromotionPreview(sourceEnvId: string, targetEnvId: string) {
+  const [trigger, { data, isLoading, error }] = usePreviewPromotionMutation();
+  // ...
+  return { preview, isLoading, error, previewData: data };
+}
+// Rule: if a component has >10 lines of logic, extract to a hook
+```
+
+## Accessibility (WCAG 2.1 AA — required)
+```typescript
+// ✅ All interactive elements have aria labels
+<IconButton aria-label="Approve promotion" onClick={() => onApprove(promotion.id)}>
+  <CheckIcon />
+</IconButton>
+
+// ✅ Use semantic HTML — section, nav, main, article
+// ✅ Keyboard navigation must work for all flows
+// ✅ Color contrast ratio ≥ 4.5:1
+```
+
+## Performance
+```typescript
+// ✅ Memoize expensive renders
+const MemoizedDiffViewer = memo(DiffViewer, (prev, next) => prev.diffJson === next.diffJson);
+
+// ✅ Lazy load route-level components
+const PromotionDetailPage = lazy(() => import('./features/promotions/PromotionDetailPage'));
+
+// ✅ Virtualize long lists (react-window or MUI DataGrid virtualization)
+```
+
+## Error Boundaries
+- Every major feature section must have an ErrorBoundary wrapper
+- Use React 19 `use()` + Suspense for data fetching where possible

@@ -1,0 +1,60 @@
+---
+description: KubeSecure project context, architecture overview, and core constraints — always applied
+alwaysApply: true
+---
+
+# KubeSecure Control Plane — Project Context
+
+## What It Is
+Git-first, security-first Kubernetes control plane SaaS. Acts as a **decision and workflow layer** between Git, Kubernetes clusters, and cost signals. Never directly mutates clusters.
+
+## Core Constraints (Non-negotiable)
+- **Git is the ONLY mutation path** — all cluster changes via PRs, never direct
+- **Agent is read-only + outbound-only** — no inbound ports, no write access, short-lived JWTs
+- **Immutable audit logs** — append-only, encrypted, SOC2-aligned
+- **Multi-tenant isolation** — all queries and APIs scoped by `org_id`
+- **LLM context-scoped** — never send secrets, PII, or raw manifests to LLM
+
+## Architecture Pattern
+Microservices (NestJS) + Event-driven (NATS) + CQRS + Zero Trust
+
+## Tech Stack
+| Layer | Tech |
+|-------|------|
+| Frontend | React 19, TypeScript, Vite, MUI v5, Redux Toolkit, D3.js |
+| Backend | Node.js 22, NestJS 11, TypeScript 5 |
+| Cost Engine | Python 3.11, FastAPI |
+| Agent | Go 1.25, Helm chart |
+| Database | PostgreSQL 16+, TypeORM (migrations) |
+| Queue | NATS JetStream |
+| Cache | Redis 7 |
+| Auth | OAuth 2.0 (GitHub/GitLab), JWT (short-lived) |
+| Infra | AWS (primary), Kubernetes (EKS), Terraform, ArgoCD |
+| CI/CD | GitHub Actions |
+| Monitoring | Prometheus, Grafana, ELK Stack |
+
+## Monorepo Structure (Nx + pnpm)
+```
+apps/           # Deployable services and frontend
+packages/       # Shared libraries (types, utils, db, ui)
+agent/          # Go Kubernetes agent
+helm/           # Helm chart for agent
+infrastructure/ # Terraform + K8s manifests
+docs/           # Project documentation
+```
+
+## Microservices
+- `api-gateway` — auth, rate limiting, routing
+- `promotion-engine` — promotion state machine + PR orchestration
+- `policy-engine` — rule evaluation engine
+- `cost-engine` — Python FastAPI, cost attribution
+- `llm-engine` — LLM context prep + OpenAI integration
+- `audit-service` — append-only event log
+- `gitops-orchestrator` — Git/PR/webhook management
+
+## API Conventions
+- All endpoints: `/api/v1/` prefix
+- Auth: Bearer JWT on all non-agent endpoints
+- Agent auth: short-lived agent token (JWT, 15 min TTL)
+- Error format: `{ error: string, code: int, details?: object }`
+- Rate limit: 500 RPM/org default

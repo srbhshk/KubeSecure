@@ -1,0 +1,79 @@
+name: CD — Deploy on merge to main
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: cd-main
+  cancel-in-progress: false
+
+jobs:
+  build-and-push:
+    name: Build & Push Docker Images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      matrix:
+        service:
+          - { name: api-gateway, dockerfile: apps/api-gateway/Dockerfile }
+          - { name: promotion-engine, dockerfile: apps/promotion-engine/Dockerfile }
+          - { name: policy-engine, dockerfile: apps/policy-engine/Dockerfile }
+          - { name: llm-engine, dockerfile: apps/llm-engine/Dockerfile }
+          - { name: audit-service, dockerfile: apps/audit-service/Dockerfile }
+          - { name: gitops-orchestrator, dockerfile: apps/gitops-orchestrator/Dockerfile }
+          - { name: web, dockerfile: apps/web/Dockerfile }
+          - { name: cost-engine, dockerfile: apps/cost-engine/Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Login to ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.service.dockerfile }}
+          push: true
+          tags: |
+            ${{ steps.ecr-login.outputs.registry }}/kubesecure/${{ matrix.service.name }}:${{ github.sha }}
+            ${{ steps.ecr-login.outputs.registry }}/kubesecure/${{ matrix.service.name }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-staging:
+    name: Deploy to Staging (ArgoCD)
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update image tags in k8s manifests
+        run: |
+          for svc in api-gateway promotion-engine policy-engine llm-engine audit-service gitops-orchestrator web cost-engine; do
+            sed -i "s|image: .*kubesecure/$svc:.*|image: ${{ secrets.ECR_REGISTRY }}/kubesecure/$svc:${{ github.sha }}|g" \
+              infrastructure/k8s/overlays/staging/$svc.yaml || true
+          done
+
+      - name: Commit and push updated manifests
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'chore(deploy): update staging images to ${{ github.sha }}'
+          branch: main
+          file_pattern: 'infrastructure/k8s/overlays/staging/*.yaml'
+
+      - name: Wait for ArgoCD sync
+        run: |
+          echo "ArgoCD will auto-sync on manifest update."
+          echo "Monitor: ${{ secrets.ARGOCD_URL }}"

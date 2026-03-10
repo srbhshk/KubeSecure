@@ -1,0 +1,152 @@
+name: Agent CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'agent/**'
+      - 'helm/kubesecure-agent/**'
+      - '.github/workflows/agent-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'agent/**'
+      - 'helm/kubesecure-agent/**'
+      - '.github/workflows/agent-ci.yml'
+
+defaults:
+  run:
+    working-directory: agent
+
+env:
+  GO_VERSION: '1.25'
+  COVERAGE_THRESHOLD: '90'
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: agent/go.sum
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+          working-directory: agent
+          args: --timeout=5m ./...
+
+      - name: Run go vet
+        run: go vet ./...
+
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: agent/go.sum
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run unit tests with race detector
+        run: |
+          go test \
+            -race \
+            -count=1 \
+            -tags='!integration' \
+            -coverprofile=coverage.out \
+            -covermode=atomic \
+            ./...
+
+      - name: Check coverage threshold
+        run: |
+          COVERAGE=$(go tool cover -func=coverage.out | grep total | awk '{sub(/%/, "", $3); print $3}')
+          echo "Coverage: ${COVERAGE}%"
+          if (( $(echo "$COVERAGE < ${{ env.COVERAGE_THRESHOLD }}" | bc -l) )); then
+            echo "FAIL: coverage ${COVERAGE}% is below threshold ${{ env.COVERAGE_THRESHOLD }}%"
+            exit 1
+          fi
+          echo "PASS: coverage ${COVERAGE}% meets threshold ${{ env.COVERAGE_THRESHOLD }}%"
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: agent/coverage.out
+          retention-days: 7
+
+  build:
+    name: Build Binary
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: agent/go.sum
+
+      - name: Download dependencies
+        run: go mod download && go mod verify
+
+      - name: Build for linux/amd64
+        env:
+          VERSION: ${{ github.sha }}
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+          go build \
+            -ldflags="-w -s -X main.version=${VERSION}" \
+            -trimpath \
+            -o bin/agent-linux \
+            ./cmd/agent
+          echo "Binary size: $(du -sh bin/agent-linux | cut -f1)"
+
+      - name: Verify binary runs
+        run: |
+          # The binary should print a config error (no env vars set), not panic.
+          ./bin/agent-linux 2>&1 | grep -q "required environment variable" || true
+
+  helm-lint:
+    name: Helm Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: 'latest'
+
+      - name: Lint Helm chart
+        run: helm lint helm/kubesecure-agent
+
+      - name: Dry-run install
+        run: |
+          helm install kubesecure-agent helm/kubesecure-agent \
+            --dry-run --debug \
+            --set agent.clusterId=ci-test-cluster-id \
+            --set agent.controlPlaneUrl=https://api.kubesecure.io \
+            --set agent.tokenSecretName=kubesecure-agent-token

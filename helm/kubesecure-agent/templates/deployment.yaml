@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kubesecure-agent.fullname" . }}
+  labels:
+    {{- include "kubesecure-agent.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "kubesecure-agent.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "kubesecure-agent.selectorLabels" . | nindent 8 }}
+      annotations:
+        kubesecure.io/read-only: "true"
+        kubesecure.io/outbound-only: "true"
+    spec:
+      serviceAccountName: {{ include "kubesecure-agent.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      # No hostNetwork, no privileged mode, no host PID/IPC
+      hostNetwork: false
+      hostPID: false
+      hostIPC: false
+      automountServiceAccountToken: true
+      containers:
+        - name: agent
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: KUBESECURE_CLUSTER_ID
+              value: {{ .Values.agent.clusterId | required "agent.clusterId is required" | quote }}
+            - name: KUBESECURE_CONTROL_PLANE_URL
+              value: {{ .Values.agent.controlPlaneUrl | required "agent.controlPlaneUrl is required" | quote }}
+            - name: KUBESECURE_POLL_INTERVAL_SECONDS
+              value: {{ .Values.agent.pollIntervalSeconds | quote }}
+            - name: KUBESECURE_HEARTBEAT_INTERVAL_SECONDS
+              value: {{ .Values.agent.heartbeatIntervalSeconds | quote }}
+            - name: KUBESECURE_INSTRUCTIONS_POLL_INTERVAL_SECONDS
+              value: {{ .Values.agent.instructionsPollIntervalSeconds | quote }}
+            - name: KUBESECURE_LOG_LEVEL
+              value: {{ .Values.agent.logLevel | quote }}
+            - name: KUBESECURE_AGENT_VERSION
+              value: {{ .Chart.AppVersion | quote }}
+            {{- if .Values.agent.watchNamespace }}
+            - name: KUBESECURE_WATCH_NAMESPACE
+              value: {{ .Values.agent.watchNamespace | quote }}
+            {{- end }}
+            - name: KUBESECURE_AGENT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.agent.tokenSecretName | required "agent.tokenSecretName is required" }}
+                  key: token
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          livenessProbe:
+            {{- toYaml .Values.livenessProbe | nindent 12 }}
+          # No ports exposed — outbound only
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,0 +1,104 @@
+---
+description: NestJS microservice patterns — modular, testable, SOLID architecture
+globs: apps/api-gateway/**,apps/promotion-engine/**,apps/policy-engine/**,apps/llm-engine/**,apps/audit-service/**,apps/gitops-orchestrator/**
+alwaysApply: false
+---
+
+# NestJS Microservice Patterns
+
+## Module Structure (one feature = one module)
+```
+src/modules/<feature>/
+  <feature>.module.ts       # Module definition — imports, providers, exports
+  <feature>.controller.ts   # HTTP layer only — no business logic
+  <feature>.service.ts      # Business logic — injectable, testable
+  <feature>.repository.ts   # Data access layer — wraps TypeORM
+  dto/
+    create-<feature>.dto.ts
+    update-<feature>.dto.ts
+    <feature>-response.dto.ts
+  entities/
+    <feature>.entity.ts     # TypeORM entity
+  exceptions/
+    <feature>.exceptions.ts # Domain-specific errors
+  __tests__/
+    <feature>.service.spec.ts
+    <feature>.controller.spec.ts
+```
+
+## Controller Rules
+```typescript
+// ✅ Controllers only validate input, call service, return response
+@Post('promotions/preview')
+@UseGuards(JwtAuthGuard)
+@HttpCode(HttpStatus.OK)
+async previewPromotion(
+  @Body() dto: PreviewPromotionDto,
+  @CurrentUser() user: AuthenticatedUser,
+): Promise<PreviewPromotionResponseDto> {
+  return this.promotionService.preview(dto, user);
+}
+// ❌ Never put DB calls or business logic in controllers
+```
+
+## Service Rules
+```typescript
+// ✅ Services are pure business logic — no HTTP concepts
+@Injectable()
+export class PromotionService {
+  constructor(
+    private readonly promotionRepository: PromotionRepository,
+    private readonly policyEngine: PolicyEngineClient,  // NATS client
+    private readonly auditService: AuditServiceClient,  // NATS client
+  ) {}
+
+  async preview(dto: PreviewPromotionDto, user: AuthenticatedUser): Promise<PreviewResult> {
+    // business logic here
+  }
+}
+```
+
+## DTOs with Validation
+```typescript
+// ✅ Always validate with class-validator + class-transformer
+import { IsUUID, IsEnum, IsNotEmpty } from 'class-validator';
+
+export class CreatePromotionDto {
+  @IsUUID() orgId: string;
+  @IsUUID() sourceEnvId: string;
+  @IsUUID() targetEnvId: string;
+  @IsEnum(PromotionState) @IsNotEmpty() targetState: PromotionState;
+}
+```
+
+## Config Module (always use @nestjs/config with Joi validation)
+```typescript
+ConfigModule.forRoot({
+  isGlobal: true,
+  validationSchema: Joi.object({
+    DATABASE_URL: Joi.string().required(),
+    JWT_SECRET: Joi.string().min(32).required(),
+    NATS_URL: Joi.string().required(),
+  }),
+})
+```
+
+## Error Handling (global exception filter)
+- Use `HttpException` subclasses from NestJS
+- Domain errors in `exceptions/` — map to HTTP in a global filter
+- All errors logged with structured context (never `console.log`)
+
+## Inter-Service Communication (NATS)
+- Use `@nestjs/microservices` with NATS transport
+- Pattern: `{ cmd: 'promotion.preview' }` for request-response
+- Pattern: `'promotion.created'` for events (fire-and-forget)
+- Always define message contracts in `packages/api-contracts`
+
+## Multi-tenancy — MANDATORY
+```typescript
+// Every repository method must scope by org_id
+async findByOrg(orgId: OrgId): Promise<Promotion[]> {
+  return this.repo.find({ where: { orgId } });
+}
+// ❌ Never query without org scope in multi-tenant context
+```

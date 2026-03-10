@@ -1,0 +1,70 @@
+---
+description: Automatic refactoring triggers — file size limits, modularity, and decomposition rules
+alwaysApply: true
+---
+
+# Refactoring Rules (Auto-trigger)
+
+## File Size Limits (HARD LIMITS — refactor when exceeded)
+| File Type | Max Lines | Action |
+|-----------|-----------|--------|
+| NestJS Service | 200 lines | Split into sub-services or extract domain logic |
+| NestJS Controller | 100 lines | Split by resource or extract to sub-controllers |
+| React Component | 150 lines | Extract child components and custom hooks |
+| Go file | 300 lines | Split into focused files within the same package |
+| Python file | 200 lines | Split into modules |
+| Any test file | 300 lines | Split by describe block into separate files |
+
+## When to Refactor (triggers)
+1. File exceeds line limit above
+2. A function has more than **20 lines of logic** → extract to named function
+3. A function has more than **3 parameters** → use options object / DTO
+4. Nested conditionals deeper than **3 levels** → extract to guard clauses or strategy pattern
+5. Duplicated logic appears in **2+ places** → extract to shared utility
+6. A class/module has **more than 1 reason to change** (SRP violation) → split it
+
+## Decomposition Strategies
+
+### NestJS Service too large
+```typescript
+// ❌ PromotionService with 400 lines handling everything
+// ✅ Split into:
+//   PromotionService         — orchestration only
+//   PromotionPreviewService  — diff computation
+//   PromotionStateService    — state machine transitions
+//   PromotionNotifyService   — notifications/events
+```
+
+### React Component too large
+```typescript
+// ❌ PromotionDetailPage.tsx with 300 lines
+// ✅ Split into:
+//   PromotionDetailPage.tsx   — layout/composition only (~50 lines)
+//   PromotionDiffViewer.tsx   — diff display
+//   PromotionCostPanel.tsx    — cost impact display
+//   PromotionPolicyResults.tsx— policy evaluations
+//   usePromotionDetail.ts     — all data fetching + logic
+```
+
+### Go file too large
+```go
+// ❌ collector.go with 400 lines
+// ✅ Split into:
+//   deployment_collector.go  — Deployment scraping
+//   metrics_collector.go     — Resource metrics
+//   state_builder.go         — State aggregation
+```
+
+## SRP Checklist (Single Responsibility)
+Before merging any file, verify:
+- [ ] This file/class changes for only ONE reason
+- [ ] The name clearly describes ONE responsibility
+- [ ] No "utils.ts" or "helpers.ts" catch-all files — name by domain
+- [ ] No business logic in controllers or route handlers
+- [ ] No HTTP concepts (Request, Response) in services
+
+## Naming After Refactor
+- Services: `<Domain>Service`, `<Domain>PreviewService`, `<Domain>StateService`
+- Components: descriptive noun, no `Container`/`Wrapper`/`Manager` suffixes
+- Hooks: always `use<Verb><Noun>` pattern: `usePromotionPreview`, `useDriftStatus`
+- Go: package name = directory name, short and noun-form

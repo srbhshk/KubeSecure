@@ -1,0 +1,83 @@
+---
+description: Go Kubernetes agent patterns — read-only, outbound-only, secure
+globs: agent/**/*.go
+alwaysApply: false
+---
+
+# Go Agent Patterns
+
+## Core Constraints
+- **Read-only**: Only `get`, `list`, `watch` verbs in RBAC — never `create`, `update`, `patch`, `delete`
+- **Outbound-only**: No inbound HTTP server, no listening ports exposed
+- **Short-lived JWTs**: Rotate every 15 minutes, handle 401 with token refresh
+- **No secrets stored**: Never log or persist cluster secrets, tokens, or raw manifests
+
+## Package Structure
+```
+agent/
+  cmd/agent/          # main.go — entry point, dependency wiring
+  internal/
+    collector/        # StateScraper, MetricsCollector
+    drift/            # DriftReporter (computes diffs)
+    reporter/         # HTTP client to submit state/metrics
+    verifier/         # PromotionVerifier
+    auth/             # AgentAuthenticator (JWT management)
+    config/           # Configuration (env vars + Helm values)
+  pkg/
+    k8s/              # Kubernetes client wrappers
+    httpclient/       # Resilient HTTP client (retries, backoff)
+  helm/               # Helm chart lives in /helm/kubesecure-agent
+```
+
+## Error Handling
+```go
+// ✅ Always wrap errors with context
+if err := client.Submit(ctx, payload); err != nil {
+    return fmt.Errorf("reporter: failed to submit observed state for cluster %s: %w", clusterID, err)
+}
+
+// ✅ Use structured logging (zerolog or slog)
+logger.Error().Err(err).Str("cluster_id", clusterID).Msg("state submission failed")
+
+// ❌ Never panic in production paths
+// ❌ Never use log.Fatal outside of main.go
+```
+
+## Retry + Resilience
+```go
+// ✅ Exponential backoff for all outbound calls
+retrier := retry.New(
+    retry.WithMaxAttempts(5),
+    retry.WithInitialDelay(time.Second),
+    retry.WithMaxDelay(30*time.Second),
+    retry.WithJitter(0.2),
+)
+```
+
+## Context Propagation
+```go
+// ✅ Always propagate context; respect cancellation
+func (c *StateCollector) Collect(ctx context.Context) (*ObservedState, error) {
+    deployments, err := c.client.AppsV1().Deployments("").List(ctx, metav1.ListOptions{})
+    if err != nil {
+        return nil, fmt.Errorf("collector: listing deployments: %w", err)
+    }
+    // ...
+}
+```
+
+## Concurrency
+```go
+// ✅ Use errgroup for concurrent collection
+g, ctx := errgroup.WithContext(ctx)
+g.Go(func() error { return c.collectDeployments(ctx) })
+g.Go(func() error { return c.collectMetrics(ctx) })
+if err := g.Wait(); err != nil {
+    return fmt.Errorf("collection failed: %w", err)
+}
+```
+
+## Testing
+- Unit test all collectors and reporters with mock k8s clients (use `k8s.io/client-go/kubernetes/fake`)
+- Integration tests use `envtest` from `sigs.k8s.io/controller-runtime`
+- Every public function must have a test

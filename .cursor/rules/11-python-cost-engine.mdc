@@ -1,0 +1,97 @@
+---
+description: Python cost engine patterns — FastAPI, async, typing, testing
+globs: apps/cost-engine/**/*.py
+alwaysApply: false
+---
+
+# Python Cost Engine Patterns
+
+## Project Structure
+```
+apps/cost-engine/
+  src/
+    main.py               # FastAPI app factory
+    config.py             # Settings (pydantic-settings)
+    routers/
+      cost.py             # Cost endpoints
+      idle.py             # Idle workload endpoints
+    services/
+      cost_modeler.py     # Core cost modeling logic
+      idle_detector.py    # Idle workload detection
+      billing_adapters/   # AWS/GCP/Azure billing API adapters
+        aws.py
+        gcp.py
+        base.py           # ABC for billing adapter
+    repositories/
+      cost_snapshot_repo.py
+    models/
+      cost_snapshot.py    # SQLAlchemy models
+    schemas/
+      cost.py             # Pydantic request/response schemas
+  tests/
+    unit/
+    integration/
+```
+
+## Type Hints (mandatory — use strict mypy)
+```python
+# ✅ All function signatures fully typed
+from decimal import Decimal
+from uuid import UUID
+
+async def calculate_cost_delta(
+    source_env_id: UUID,
+    target_env_id: UUID,
+    changes: list[ResourceChange],
+) -> CostDelta:
+    ...
+
+# ✅ Use Pydantic v2 for all schemas
+class CostDelta(BaseModel):
+    estimated_monthly_delta: Decimal
+    confidence: Literal["low", "medium", "high"]
+    details: dict[str, CostDetailItem]
+```
+
+## FastAPI Patterns
+```python
+# ✅ Dependency injection for DB session and auth
+@router.get("/environments/{env_id}/cost-snapshots")
+async def get_cost_snapshots(
+    env_id: UUID,
+    org_id: UUID = Depends(get_current_org),   # From JWT
+    db: AsyncSession = Depends(get_db),
+) -> list[CostSnapshotResponse]:
+    return await cost_repo.find_by_env(env_id, org_id, db)
+```
+
+## Billing Adapter Pattern (extensible)
+```python
+# ✅ Abstract base for multi-cloud support
+class BillingAdapter(ABC):
+    @abstractmethod
+    async def get_cost_for_namespace(self, namespace: str, date_range: DateRange) -> Decimal:
+        ...
+
+class AWSBillingAdapter(BillingAdapter):
+    async def get_cost_for_namespace(self, namespace: str, date_range: DateRange) -> Decimal:
+        # AWS Cost Explorer integration
+        ...
+```
+
+## Error Handling
+```python
+# ✅ Domain exceptions mapped to HTTP via exception handlers
+class CostEstimationError(KubeSecureError):
+    pass
+
+@app.exception_handler(CostEstimationError)
+async def cost_error_handler(request: Request, exc: CostEstimationError) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"error": str(exc), "code": 422})
+```
+
+## Testing
+- Use `pytest` + `pytest-asyncio` for async tests
+- Mock billing adapters with `unittest.mock.AsyncMock`
+- Use `httpx.AsyncClient` for FastAPI endpoint tests
+- 90%+ coverage enforced via `pytest-cov`

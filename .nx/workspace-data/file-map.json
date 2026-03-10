@@ -1,0 +1,743 @@
+{
+  "version": "6.0",
+  "nxVersion": "22.5.4",
+  "pathMappings": {
+    "@kubesecure/shared-types": [
+      "packages/shared-types/src/index.ts"
+    ],
+    "@kubesecure/shared-utils": [
+      "packages/shared-utils/src/index.ts"
+    ],
+    "@kubesecure/shared-ui": [
+      "packages/shared-ui/src/index.ts"
+    ],
+    "@kubesecure/db-client": [
+      "packages/db-client/src/index.ts"
+    ],
+    "@kubesecure/api-contracts": [
+      "packages/api-contracts/src/index.ts"
+    ]
+  },
+  "nxJsonPlugins": [
+    {
+      "name": "@nx/js/typescript",
+      "options": {
+        "typecheck": {
+          "targetName": "typecheck"
+        },
+        "build": {
+          "targetName": "build",
+          "configName": "tsconfig.lib.json",
+          "buildDepsName": "build-deps",
+          "watchDepsName": "watch-deps"
+        }
+      }
+    },
+    {
+      "name": "@nx/eslint/plugin",
+      "options": {
+        "targetName": "lint"
+      }
+    },
+    {
+      "name": "@nx/jest/plugin",
+      "options": {
+        "targetName": "test"
+      }
+    }
+  ],
+  "fileMap": {
+    "nonProjectFiles": [
+      {
+        "file": ".cursor/rules/04-react-patterns.mdc",
+        "hash": "16931518046785374144"
+      },
+      {
+        "file": ".cursor/rules/03-nestjs-patterns.mdc",
+        "hash": "4960630178821969869"
+      },
+      {
+        "file": "docs/evaluation-5070c75a-4dc8-4446-89be-c17b34dbb38a.md",
+        "hash": "16508240641739475028"
+      },
+      {
+        "file": "agent/internal/config/config.go",
+        "hash": "1985076599158874515"
+      },
+      {
+        "file": "tsconfig.json",
+        "hash": "1379983966652230747"
+      },
+      {
+        "file": "docs/architecture-5070c75a-4dc8-4446-89be-c17b34dbb38a.md",
+        "hash": "8982787827720216211"
+      },
+      {
+        "file": ".cursor/rules/09-security-patterns.mdc",
+        "hash": "4811500915191911028"
+      },
+      {
+        "file": ".cursor/rules/01-monorepo-structure.mdc",
+        "hash": "17685094884845097223"
+      },
+      {
+        "file": ".gitignore",
+        "hash": "14461907876897597408"
+      },
+      {
+        "file": ".env.example",
+        "hash": "6091399839619607925"
+      },
+      {
+        "file": ".cursor/rules/08-testing-standards.mdc",
+        "hash": "14737569298936068889"
+      },
+      {
+        "file": ".prettierrc",
+        "hash": "17174671375965923272"
+      },
+      {
+        "file": "pnpm-workspace.yaml",
+        "hash": "2320187736902498180"
+      },
+      {
+        "file": "helm/kubesecure-agent/Chart.yaml",
+        "hash": "506455561451232829"
+      },
+      {
+        "file": ".vscode/extensions.json",
+        "hash": "16884713733442577066"
+      },
+      {
+        "file": "agent/internal/auth/authenticator.go",
+        "hash": "16590924198547961462"
+      },
+      {
+        "file": "helm/kubesecure-agent/templates/deployment.yaml",
+        "hash": "3295598081882581653"
+      },
+      {
+        "file": ".cursor/rules/06-database-patterns.mdc",
+        "hash": "7256350584821423961"
+      },
+      {
+        "file": "docs/tasks-5070c75a-4dc8-4446-89be-c17b34dbb38a.md",
+        "hash": "6742183459980353192"
+      },
+      {
+        "file": ".cursor/rules/10-refactoring-rules.mdc",
+        "hash": "2101215612080094095"
+      },
+      {
+        "file": "helm/kubesecure-agent/templates/clusterrole.yaml",
+        "hash": "2121482906596145789"
+      },
+      {
+        "file": "eslint.config.mjs",
+        "hash": "8453830061276740150"
+      },
+      {
+        "file": ".cursor/rules/07-api-design.mdc",
+        "hash": "7413564818857043406"
+      },
+      {
+        "file": "README.md",
+        "hash": "10661944601276982488"
+      },
+      {
+        "file": "agent/pkg/httpclient/client.go",
+        "hash": "8141075534590561250"
+      },
+      {
+        "file": ".npmrc",
+        "hash": "1880664178033616490"
+      },
+      {
+        "file": "agent/internal/reporter/reporter.go",
+        "hash": "5693693194617712744"
+      },
+      {
+        "file": "pnpm-lock.yaml",
+        "hash": "6613700148049032599"
+      },
+      {
+        "file": ".cursor/rules/00-project-context.mdc",
+        "hash": "9481480936447019012"
+      },
+      {
+        "file": "helm/kubesecure-agent/values.yaml",
+        "hash": "6698298242370204731"
+      },
+      {
+        "file": ".prettierignore",
+        "hash": "8203071758754003359"
+      },
+      {
+        "file": "agent/go.mod",
+        "hash": "15408765647405370769"
+      },
+      {
+        "file": "tsconfig.base.json",
+        "hash": "14579901554483272836"
+      },
+      {
+        "file": ".github/workflows/cd.yml",
+        "hash": "17327784535831139635"
+      },
+      {
+        "file": "docker-compose.yml",
+        "hash": "16977523547552893903"
+      },
+      {
+        "file": ".cursor/rules/05-go-agent-patterns.mdc",
+        "hash": "9177170733101074639"
+      },
+      {
+        "file": "docs/prd-5070c75a-4dc8-4446-89be-c17b34dbb38a.md",
+        "hash": "14332396637975914792"
+      },
+      {
+        "file": "agent/internal/collector/state_collector.go",
+        "hash": "9055484660399325857"
+      },
+      {
+        "file": ".cursor/rules/02-typescript-standards.mdc",
+        "hash": "14616488451424214027"
+      },
+      {
+        "file": "jest.preset.js",
+        "hash": "6160736749250240912"
+      },
+      {
+        "file": ".cursor/rules/11-python-cost-engine.mdc",
+        "hash": "17873003030063895701"
+      },
+      {
+        "file": "docs/features-5070c75a-4dc8-4446-89be-c17b34dbb38a.md",
+        "hash": "10951603565521633386"
+      },
+      {
+        "file": "agent/cmd/agent/main.go",
+        "hash": "16615462452080241403"
+      },
+      {
+        "file": "docs/stories-5070c75a-4dc8-4446-89be-c17b34dbb38a.md",
+        "hash": "11300785597140431045"
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "hash": "14195784947801587558"
+      },
+      {
+        "file": "helm/kubesecure-agent/templates/_helpers.tpl",
+        "hash": "18006381067588153937"
+      },
+      {
+        "file": "package.json",
+        "hash": "13200691083538552708"
+      },
+      {
+        "file": "nx.json",
+        "hash": "12520338605021611489"
+      }
+    ],
+    "projectFileMap": {
+      "@kubesecure/promotion-engine": [
+        {
+          "file": "apps/promotion-engine/package.json",
+          "hash": "10578257448056482059",
+          "deps": [
+            "npm:@nestjs/cli",
+            "npm:@nestjs/testing",
+            "npm:@types/node",
+            "@kubesecure/shared-types",
+            "@kubesecure/shared-utils",
+            "@kubesecure/db-client",
+            "npm:@nestjs/common",
+            "npm:@nestjs/core",
+            "npm:@nestjs/config",
+            "npm:@nestjs/microservices",
+            "npm:@nestjs/jwt",
+            "npm:class-validator",
+            "npm:class-transformer",
+            "npm:reflect-metadata",
+            "npm:rxjs",
+            "npm:nats",
+            "npm:joi"
+          ]
+        },
+        {
+          "file": "apps/promotion-engine/src/app.module.ts",
+          "hash": "12719317923443154976",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/config",
+            "npm:joi",
+            "@kubesecure/db-client"
+          ]
+        },
+        {
+          "file": "apps/promotion-engine/src/main.ts",
+          "hash": "15253512085243531956",
+          "deps": [
+            "npm:reflect-metadata",
+            "npm:@nestjs/core",
+            "npm:@nestjs/microservices"
+          ]
+        },
+        {
+          "file": "apps/promotion-engine/src/modules/promotion/entities/promotion.entity.ts",
+          "hash": "8611876016308334924",
+          "deps": [
+            "npm:typeorm",
+            "@kubesecure/db-client",
+            "@kubesecure/shared-types"
+          ]
+        },
+        {
+          "file": "apps/promotion-engine/src/modules/promotion/exceptions/promotion.exceptions.ts",
+          "hash": "11201608462332808243",
+          "deps": [
+            "@kubesecure/shared-utils"
+          ]
+        },
+        {
+          "file": "apps/promotion-engine/src/modules/promotion/promotion-preview.service.ts",
+          "hash": "6290040503039464549",
+          "deps": [
+            "npm:@nestjs/common",
+            "@kubesecure/shared-types"
+          ]
+        },
+        {
+          "file": "apps/promotion-engine/src/modules/promotion/promotion-state.service.ts",
+          "hash": "6003557465435943433",
+          "deps": [
+            "npm:@nestjs/common",
+            "@kubesecure/shared-types"
+          ]
+        },
+        {
+          "file": "apps/promotion-engine/src/modules/promotion/promotion.controller.ts",
+          "hash": "14215226068232273227",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/microservices",
+            "@kubesecure/shared-types"
+          ]
+        },
+        {
+          "file": "apps/promotion-engine/src/modules/promotion/promotion.module.ts",
+          "hash": "5250241187715010737",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/promotion-engine/src/modules/promotion/promotion.repository.ts",
+          "hash": "4938771916444443061",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:typeorm",
+            "@kubesecure/shared-types"
+          ]
+        },
+        {
+          "file": "apps/promotion-engine/src/modules/promotion/promotion.service.ts",
+          "hash": "4131967364011731637",
+          "deps": [
+            "npm:@nestjs/common",
+            "@kubesecure/shared-types",
+            "@kubesecure/shared-utils"
+          ]
+        }
+      ],
+      "@kubesecure/policy-engine": [
+        {
+          "file": "apps/policy-engine/package.json",
+          "hash": "101946085464395344",
+          "deps": [
+            "npm:@nestjs/cli",
+            "npm:@nestjs/testing",
+            "npm:@types/node",
+            "@kubesecure/shared-types",
+            "@kubesecure/shared-utils",
+            "@kubesecure/db-client",
+            "npm:@nestjs/common",
+            "npm:@nestjs/core",
+            "npm:@nestjs/config",
+            "npm:@nestjs/microservices",
+            "npm:@nestjs/jwt",
+            "npm:class-validator",
+            "npm:class-transformer",
+            "npm:reflect-metadata",
+            "npm:rxjs",
+            "npm:nats",
+            "npm:joi"
+          ]
+        }
+      ],
+      "@kubesecure/api-gateway": [
+        {
+          "file": "apps/api-gateway/package.json",
+          "hash": "6451546538319037104",
+          "deps": [
+            "npm:@nestjs/cli",
+            "npm:@nestjs/testing",
+            "npm:@types/passport-jwt",
+            "npm:@types/compression",
+            "npm:@types/node",
+            "npm:supertest",
+            "npm:@types/supertest",
+            "@kubesecure/shared-types",
+            "@kubesecure/shared-utils",
+            "@kubesecure/db-client",
+            "npm:@nestjs/common",
+            "npm:@nestjs/core",
+            "npm:@nestjs/platform-express",
+            "npm:@nestjs/config",
+            "npm:@nestjs/jwt",
+            "npm:@nestjs/passport",
+            "npm:@nestjs/swagger",
+            "npm:@nestjs/throttler",
+            "npm:@nestjs/microservices",
+            "npm:passport",
+            "npm:passport-jwt",
+            "npm:helmet",
+            "npm:compression",
+            "npm:joi",
+            "npm:class-validator",
+            "npm:class-transformer",
+            "npm:reflect-metadata",
+            "npm:rxjs",
+            "npm:nats"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/app.module.ts",
+          "hash": "17890251846018230645",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/config",
+            "npm:@nestjs/throttler",
+            "npm:joi"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/common/decorators/current-user.decorator.ts",
+          "hash": "1080420262434299531",
+          "deps": [
+            "npm:@nestjs/common",
+            "@kubesecure/shared-types"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/common/filters/global-exception.filter.ts",
+          "hash": "16691267360005940720",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:express@5.2.1",
+            "@kubesecure/shared-utils"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/config/app.config.ts",
+          "hash": "1329460907046374566",
+          "deps": [
+            "npm:@nestjs/config"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/main.ts",
+          "hash": "4690270990103319165",
+          "deps": [
+            "npm:reflect-metadata",
+            "npm:@nestjs/core",
+            "npm:@nestjs/common",
+            "npm:@nestjs/swagger",
+            "npm:@nestjs/config",
+            "npm:helmet",
+            "npm:compression"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/modules/auth/auth.controller.ts",
+          "hash": "4940366051965981194",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/swagger"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/modules/auth/auth.module.ts",
+          "hash": "1226529718653347843",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/jwt",
+            "npm:@nestjs/passport",
+            "npm:@nestjs/config"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/modules/auth/auth.service.ts",
+          "hash": "15811080561229552418",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/jwt",
+            "@kubesecure/shared-types"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/modules/auth/guards/jwt-auth.guard.ts",
+          "hash": "490308030298999117",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/passport"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/modules/auth/strategies/jwt.strategy.ts",
+          "hash": "14940273706883976690",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/passport",
+            "npm:passport-jwt",
+            "npm:@nestjs/config",
+            "@kubesecure/shared-types"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/modules/health/health.controller.ts",
+          "hash": "14967565494261546292",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/swagger"
+          ]
+        },
+        {
+          "file": "apps/api-gateway/src/modules/health/health.module.ts",
+          "hash": "12082120193169294381",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        }
+      ],
+      "@kubesecure/llm-engine": [
+        {
+          "file": "apps/llm-engine/package.json",
+          "hash": "16782883547279607298",
+          "deps": [
+            "npm:@nestjs/cli",
+            "npm:@nestjs/testing",
+            "npm:@types/node",
+            "@kubesecure/shared-types",
+            "@kubesecure/shared-utils",
+            "@kubesecure/db-client",
+            "npm:@nestjs/common",
+            "npm:@nestjs/core",
+            "npm:@nestjs/config",
+            "npm:@nestjs/microservices",
+            "npm:@nestjs/jwt",
+            "npm:class-validator",
+            "npm:class-transformer",
+            "npm:reflect-metadata",
+            "npm:rxjs",
+            "npm:nats",
+            "npm:joi"
+          ]
+        }
+      ],
+      "@kubesecure/audit-service": [
+        {
+          "file": "apps/audit-service/package.json",
+          "hash": "16607136269259398171",
+          "deps": [
+            "npm:@nestjs/cli",
+            "npm:@nestjs/testing",
+            "npm:@types/node",
+            "@kubesecure/shared-types",
+            "@kubesecure/shared-utils",
+            "@kubesecure/db-client",
+            "npm:@nestjs/common",
+            "npm:@nestjs/core",
+            "npm:@nestjs/config",
+            "npm:@nestjs/microservices",
+            "npm:@nestjs/jwt",
+            "npm:class-validator",
+            "npm:class-transformer",
+            "npm:reflect-metadata",
+            "npm:rxjs",
+            "npm:nats",
+            "npm:joi"
+          ]
+        }
+      ],
+      "@kubesecure/shared-utils": [
+        {
+          "file": "packages/shared-utils/package.json",
+          "hash": "618172037828557174",
+          "deps": [
+            "@kubesecure/shared-types"
+          ]
+        },
+        {
+          "file": "packages/shared-utils/src/crypto.ts",
+          "hash": "15094356986033493104"
+        },
+        {
+          "file": "packages/shared-utils/src/errors.ts",
+          "hash": "9653759559063489"
+        },
+        {
+          "file": "packages/shared-utils/src/index.ts",
+          "hash": "16363358699775026634"
+        },
+        {
+          "file": "packages/shared-utils/src/pagination.ts",
+          "hash": "2800636140179764273",
+          "deps": [
+            "@kubesecure/shared-types"
+          ]
+        },
+        {
+          "file": "packages/shared-utils/src/retry.ts",
+          "hash": "12304534043991920080"
+        }
+      ],
+      "@kubesecure/db-client": [
+        {
+          "file": "packages/db-client/package.json",
+          "hash": "13797619700588222055",
+          "deps": [
+            "npm:@types/pg",
+            "@kubesecure/shared-types",
+            "npm:typeorm",
+            "npm:pg",
+            "npm:reflect-metadata"
+          ]
+        },
+        {
+          "file": "packages/db-client/src/base.entity.ts",
+          "hash": "11186414129314613719",
+          "deps": [
+            "npm:typeorm"
+          ]
+        },
+        {
+          "file": "packages/db-client/src/data-source.factory.ts",
+          "hash": "14047163706235828568",
+          "deps": [
+            "npm:typeorm"
+          ]
+        },
+        {
+          "file": "packages/db-client/src/index.ts",
+          "hash": "13904844066921359303"
+        },
+        {
+          "file": "packages/db-client/src/tenant-base.entity.ts",
+          "hash": "4354136462831790821",
+          "deps": [
+            "npm:typeorm"
+          ]
+        },
+        {
+          "file": "packages/db-client/src/typeorm.module.ts",
+          "hash": "17313196094210153461",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/config"
+          ]
+        }
+      ],
+      "@kubesecure/shared-types": [
+        {
+          "file": "packages/shared-types/package.json",
+          "hash": "5451806517709116335"
+        },
+        {
+          "file": "packages/shared-types/src/agent.ts",
+          "hash": "7211946603799098322"
+        },
+        {
+          "file": "packages/shared-types/src/audit.ts",
+          "hash": "7633855865131557062"
+        },
+        {
+          "file": "packages/shared-types/src/clusters.ts",
+          "hash": "5669294613595753527"
+        },
+        {
+          "file": "packages/shared-types/src/common.ts",
+          "hash": "13038946482241860203"
+        },
+        {
+          "file": "packages/shared-types/src/costs.ts",
+          "hash": "12812158751345756268"
+        },
+        {
+          "file": "packages/shared-types/src/drift.ts",
+          "hash": "16246493125205792691"
+        },
+        {
+          "file": "packages/shared-types/src/environments.ts",
+          "hash": "5594299809469619696"
+        },
+        {
+          "file": "packages/shared-types/src/git.ts",
+          "hash": "5371066604598114756"
+        },
+        {
+          "file": "packages/shared-types/src/index.ts",
+          "hash": "5405578019369366570"
+        },
+        {
+          "file": "packages/shared-types/src/llm.ts",
+          "hash": "4831020136951674681"
+        },
+        {
+          "file": "packages/shared-types/src/organizations.ts",
+          "hash": "4166143689301414497"
+        },
+        {
+          "file": "packages/shared-types/src/policies.ts",
+          "hash": "10007895622978331416"
+        },
+        {
+          "file": "packages/shared-types/src/promotions.ts",
+          "hash": "11026577455819086371"
+        },
+        {
+          "file": "packages/shared-types/src/users.ts",
+          "hash": "9247262330888274029"
+        }
+      ],
+      "@kubesecure/gitops-orchestrator": [
+        {
+          "file": "apps/gitops-orchestrator/package.json",
+          "hash": "11985003928632436706",
+          "deps": [
+            "npm:@nestjs/cli",
+            "npm:@nestjs/testing",
+            "npm:@types/node",
+            "@kubesecure/shared-types",
+            "@kubesecure/shared-utils",
+            "@kubesecure/db-client",
+            "npm:@nestjs/common",
+            "npm:@nestjs/core",
+            "npm:@nestjs/config",
+            "npm:@nestjs/microservices",
+            "npm:@nestjs/jwt",
+            "npm:class-validator",
+            "npm:class-transformer",
+            "npm:reflect-metadata",
+            "npm:rxjs",
+            "npm:nats",
+            "npm:joi"
+          ]
+        }
+      ]
+    }
+  },
+  "externalNodesHash": "16165433527737156364"
+}

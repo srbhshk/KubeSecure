@@ -1,0 +1,68 @@
+# KubeSecure Agent Helm Chart — Default Values
+
+image:
+  repository: ghcr.io/kubesecure/agent
+  pullPolicy: IfNotPresent
+  tag: ""  # Defaults to .Chart.AppVersion
+
+# Agent authentication — these MUST be set at install time
+agent:
+  clusterId: ""           # Required: UUID of the cluster (generated in KubeSecure UI)
+  controlPlaneUrl: ""     # Required: https://api.kubesecure.io
+  tokenSecretName: ""     # Required: name of K8s Secret containing KUBESECURE_AGENT_TOKEN
+  pollIntervalSeconds: 60
+  heartbeatIntervalSeconds: 30
+  instructionsPollIntervalSeconds: 30
+  logLevel: info
+  watchNamespace: ""      # Optional: restrict to a single namespace (empty = all namespaces)
+
+# Resource limits — conservative defaults; adjust per cluster size
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+# Security — hardened defaults
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  fsGroup: 65532
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65532
+  capabilities:
+    drop: [ALL]
+
+# RBAC — creates a ClusterRole with read-only permissions
+rbac:
+  create: true
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+# Deployment settings
+replicaCount: 1
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Optional: namespace to watch (empty = all namespaces)
+watchNamespace: ""
+
+# Liveness probe
+livenessProbe:
+  exec:
+    command: ["/bin/sh", "-c", "echo ok"]
+  initialDelaySeconds: 30
+  periodSeconds: 60
+  timeoutSeconds: 5
+  failureThreshold: 3
